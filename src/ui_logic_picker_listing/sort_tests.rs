@@ -119,4 +119,15 @@ fn picker_switches_and_cycles_with_each_columns_default() {
         picker_column_order(&modified, "mtime"),
         Some(order("mtime", false))
     );
+    let created = order("btime", true);
+    let with_created = picker_orders(true);
+    assert_eq!(with_created, ["name", "size", "mtime", "btime"]);
+    assert_eq!(picker_next_order_in(&modified, with_created), created);
+    assert_eq!(
+        picker_next_order_in(&created, with_created),
+        order("name", false)
+    );
+    let effect = request_sort(("name", false), true, false, "/d", true, ("btime", true))
+        .expect("btime sorts");
+    assert_eq!((effect.leaf_key.as_str(), effect.leaf_reverse), ("created", true));
 }

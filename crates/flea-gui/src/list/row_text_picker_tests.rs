@@ -14,7 +14,8 @@ fn picker_prepares_localized_day_or_full_stamp() {
         picker: Some(false),
         ..ListView::default()
     };
-    let facts = fixture("uniform").swap_remove(0);
+    let mut facts = fixture("uniform").swap_remove(0);
+    facts.birth = Some(facts.mtime);
     let stamp = format::date_text(facts.mtime, &view.words);
     let layout = Layout {
         cells: [Some(Cell::default()); 5],
@@ -48,6 +49,12 @@ fn picker_prepares_localized_day_or_full_stamp() {
         );
         assert_eq!(actual.date_text, expected);
         assert_eq!(actual.date_text.chars().count(), if show { 16 } else { 10 });
+        assert_eq!(actual.created_text, expected);
+        assert_eq!(
+            actual.created_text.chars().count(),
+            if show { 16 } else { 10 }
+        );
         assert_eq!(captions[1], expected);
+        assert_eq!(captions[2], expected);
     }
 }

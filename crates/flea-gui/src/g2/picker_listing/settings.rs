@@ -85,3 +85,17 @@ impl Listing {
         )
     }
 }
+
+impl super::view::ListingView {
+    pub(crate) fn set_created(&mut self, show: bool, cx: &mut gpui::Context<Self>) -> bool {
+        use crate::list::columns::Column;
+        let mut state = self.state.borrow_mut();
+        if state.view.switched.on(Column::Created) == show {
+            return false;
+        }
+        state.view.switched = state.view.switched.with(Column::Created, show);
+        state.invalidate_text();
+        cx.notify();
+        true
+    }
+}

@@ -19,12 +19,24 @@ impl Picker {
             }
             "sortNext" | "sortReverse" if !self.sort_available() => {}
             "sortNext" => {
+                let created = self
+                    .browse
+                    .listing
+                    .read(cx)
+                    .drawn()
+                    .view
+                    .switched
+                    .on(crate::list::columns::Column::Created);
+                let orders = sort::picker_orders(created);
                 let order = current();
-                let next = sort::picker_next_order(&sort::PickerOrder {
-                    key: order.key.into(),
-                    desc: order.desc,
-                });
-                if let Some(key) = sort::PICKER_ORDERS.into_iter().find(|key| *key == next.key) {
+                let next = sort::picker_next_order_in(
+                    &sort::PickerOrder {
+                        key: order.key.into(),
+                        desc: order.desc,
+                    },
+                    orders,
+                );
+                if let Some(key) = orders.iter().copied().find(|key| *key == next.key) {
                     self.request_sort(
                         Order {
                             key,

@@ -222,9 +222,13 @@ fn prepare_with(
         date_text.truncate(date_text.find(' ').unwrap_or(date_text.len()));
     }
     let created_text = if layout.shown(Column::Created) {
-        facts
+        let mut text = facts
             .birth
-            .map_or_else(|| "--".into(), |stamp| format::date_text(stamp, words))
+            .map_or_else(|| "--".into(), |stamp| format::date_text(stamp, words));
+        if view.picker.is_some() && !view.picker_modified_time {
+            text.truncate(text.find(' ').unwrap_or(text.len()));
+        }
+        text
     } else {
         String::new()
     };

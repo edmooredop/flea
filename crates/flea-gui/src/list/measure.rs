@@ -113,7 +113,11 @@ impl ListState {
         if self.view.picker.is_some() {
             // Drop a whole column before cutting its values or consuming the checkbox slot.
             tokens.name_min += super::picker::leading(&self.view, &metrics);
-            for column in [columns::Column::Size, columns::Column::Date] {
+            for column in [
+                columns::Column::Size,
+                columns::Column::Date,
+                columns::Column::Created,
+            ] {
                 tokens.measured[column.slot()] = tokens.wanted(column, self.view.stored);
             }
         }

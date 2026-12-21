@@ -9,6 +9,8 @@ use gpui::{Context, MouseDownEvent, MouseUpEvent, Window};
 
 pub(super) const SHOW_MODIFIED_TIME: &str = "picker:showModifiedTime";
 pub(super) const HIDE_MODIFIED_TIME: &str = "picker:hideModifiedTime";
+pub(super) const SHOW_CREATED: &str = "picker:showCreated";
+pub(super) const HIDE_CREATED: &str = "picker:hideCreated";
 
 impl Picker {
     pub(super) fn open_header_menu(
@@ -41,11 +43,23 @@ impl Picker {
                 Text::Key("menu.header.show_modified_time"),
             )
         };
+        let (created_action, created_label) = if state
+            .view
+            .switched
+            .on(crate::list::columns::Column::Created)
+        {
+            (HIDE_CREATED, Text::Key("menu.header.hide_created"))
+        } else {
+            (SHOW_CREATED, Text::Key("menu.header.show_created"))
+        };
         drop(state);
         window.focus(&self.focus, cx);
         self.popup_menu.open_rows(
             Face::Header,
-            vec![Entry::row(action, label, "clock")],
+            vec![
+                Entry::row(action, label, "clock"),
+                Entry::row(created_action, created_label, "clock"),
+            ],
             &self.locale.catalog,
             event.position,
             window,

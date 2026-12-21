@@ -48,6 +48,7 @@ pub(super) fn widths(
     StoredWidths::default()
         .with(Column::Size, width(&words.size, 70_f32.max(9. * advance)))
         .with(Column::Date, width(&words.modified, date))
+        .with(Column::Created, width(&words.created, date))
 }
 
 pub fn check_size(small: f32, hairline: f32) -> f32 {

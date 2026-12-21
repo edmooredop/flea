@@ -136,6 +136,7 @@ impl Live<'_> {
                 ("mode", &state.view.words.mode),
                 ("size", &state.view.words.size),
                 ("date", &state.view.words.modified),
+                ("created", &state.view.words.created),
                 ("kind", &state.view.words.kind),
             ] {
                 if let Some(cell) = crate::ipc::rows::header_cell(

@@ -1,5 +1,14 @@
 //! Picker sort remembering over three orders, decided windowless.
 pub const PICKER_ORDERS: [&str; 3] = ["name", "size", "mtime"];
+pub const PICKER_ORDERS_CREATED: [&str; 4] = ["name", "size", "mtime", "btime"];
+
+pub fn picker_orders(created: bool) -> &'static [&'static str] {
+    if created {
+        &PICKER_ORDERS_CREATED
+    } else {
+        &PICKER_ORDERS
+    }
+}
 
 pub fn default_desc(key: &str) -> bool {
     matches!(key, "size" | "mtime" | "date" | "btime" | "created")
@@ -26,17 +35,21 @@ pub fn picker_column_order(current: &PickerOrder, key: &str) -> Option<PickerOrd
     })
 }
 
-// The `s` step: name, size, modified, then name; never kind.
-pub fn picker_next_order(current: &PickerOrder) -> PickerOrder {
-    let at = PICKER_ORDERS
+// The `s` step: name, size, modified, optional created, then name; never kind.
+pub fn picker_next_order_in(current: &PickerOrder, orders: &[&str]) -> PickerOrder {
+    let at = orders
         .iter()
         .position(|order| *order == current.key)
-        .unwrap_or(PICKER_ORDERS.len() - 1);
-    let key = PICKER_ORDERS[(at + 1) % PICKER_ORDERS.len()];
+        .unwrap_or(orders.len() - 1);
+    let key = orders[(at + 1) % orders.len()];
     PickerOrder {
         key: key.to_owned(),
         desc: default_desc(key),
     }
+}
+
+pub fn picker_next_order(current: &PickerOrder) -> PickerOrder {
+    picker_next_order_in(current, &PICKER_ORDERS)
 }
 
 // The `S` step reverses the current order.
@@ -80,10 +93,10 @@ pub fn request_sort(
         sort_by: key.to_owned(),
         sort_desc: desc,
         remember,
-        leaf_key: if key == "mtime" {
-            "date".to_owned()
-        } else {
-            key.to_owned()
+        leaf_key: match key {
+            "mtime" => "date".to_owned(),
+            "btime" => "created".to_owned(),
+            _ => key.to_owned(),
         },
         leaf_reverse: desc,
     })

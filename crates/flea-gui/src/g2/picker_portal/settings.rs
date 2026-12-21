@@ -2,6 +2,7 @@
 use super::Picker;
 use crate::g2::context_menus::menu::Face;
 use crate::grid::geometry::ThumbSize;
+use crate::list::columns::{Column, Switched};
 use crate::window::settings::store::{Update, Worker};
 use flea::jsondoc::Json;
 use gpui::Context;
@@ -15,6 +16,8 @@ pub(super) struct Preferences {
     pending: Option<String>,
     pending_thumb: Option<(u64, ThumbSize)>,
     pending_modified_time: Option<(u64, bool)>,
+    pending_created: Option<(u64, bool)>,
+    columns: Switched,
     unsaved_thumb: Option<ThumbSize>,
 }
 
@@ -52,6 +55,8 @@ impl Default for Preferences {
             pending: None,
             pending_thumb: None,
             pending_modified_time: None,
+            pending_created: None,
+            columns: Switched::default(),
             unsaved_thumb: None,
         }
     }
@@ -125,16 +130,25 @@ impl Picker {
                 cx,
             );
         }
+        self.preferences.columns = Switched::from_settings(data);
         let modified_time = self.preferences.pending_modified_time.map_or_else(
             || data.get("pickerModifiedTime").and_then(Json::as_bool) == Some(true),
             |(_, show)| show,
         );
-        let (changed, modified_time_changed) = self.browse.listing.update(cx, |listing, cx| {
+        let created = self.preferences.pending_created.map_or_else(
+            || self.preferences.columns.on(Column::Created),
+            |(_, show)| show,
+        );
+        let (changed, header_changed) = self.browse.listing.update(cx, |listing, cx| {
             let modified_time_changed = listing.set_modified_time(modified_time, cx);
+            let created_changed = listing.set_created(created, cx);
             listing.set_thumbnail(size);
-            (listing.apply_settings(data, cx), modified_time_changed)
+            (
+                listing.apply_settings(data, cx),
+                modified_time_changed || created_changed,
+            )
         });
-        if modified_time_changed && self.popup_menu.menu.borrow().face == Face::Header {
+        if header_changed && self.popup_menu.menu.borrow().face == Face::Header {
             self.popup_menu.close();
             cx.notify();
         }
@@ -198,6 +212,12 @@ impl Picker {
                             {
                                 preferences.pending_modified_time = None;
                             }
+                            if preferences
+                                .pending_created
+                                .is_some_and(|(revision, _)| through >= revision)
+                            {
+                                preferences.pending_created = None;
+                            }
                             picker.say_key("settings.error.not_saved", true, cx);
                         })
                         .is_err()
@@ -230,6 +250,13 @@ impl Picker {
                             .is_some_and(|(revision, _)| through >= revision)
                         {
                             picker.preferences.pending_modified_time = None;
+                        }
+                        if picker
+                            .preferences
+                            .pending_created
+                            .is_some_and(|(revision, _)| through >= revision)
+                        {
+                            picker.preferences.pending_created = None;
                         }
                         picker.apply_settings(&document, cx);
                     })
@@ -278,6 +305,35 @@ impl Picker {
             flea::ui_logic_settings_pages::edit::setting("pickerModifiedTime", Json::Bool(show));
         if writes.send((revision, patch, None)).is_ok() {
             self.preferences.pending_modified_time = Some((revision, show));
+        } else {
+            self.say_key("settings.error.not_saved", true, cx);
+        }
+    }
+
+    pub(super) fn set_created(&mut self, show: bool, cx: &mut Context<Self>) {
+        let changed = self
+            .browse
+            .listing
+            .update(cx, |listing, cx| listing.set_created(show, cx));
+        if !changed {
+            return;
+        }
+        let next = self.preferences.columns.with(Column::Created, show);
+        self.preferences.columns = next;
+        let Some(writes) = &self.preferences.writes else {
+            return;
+        };
+        self.preferences.revision += 1;
+        let revision = self.preferences.revision;
+        let mut columns = vec![Json::Str("name".into())];
+        for column in Column::ALL {
+            if next.on(column) {
+                columns.push(Json::Str(column.key().into()));
+            }
+        }
+        let patch = flea::ui_logic_settings_pages::edit::setting("columns", Json::Arr(columns));
+        if writes.send((revision, patch, None)).is_ok() {
+            self.preferences.pending_created = Some((revision, show));
         } else {
             self.say_key("settings.error.not_saved", true, cx);
         }

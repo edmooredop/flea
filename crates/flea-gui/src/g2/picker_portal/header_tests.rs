@@ -41,6 +41,9 @@ fn title(f: &mut Fixture, column: Option<Column>) -> Point<Pixels> {
 #[path = "header_sort_tests.rs"]
 mod sort;
 
+#[path = "header_created_tests.rs"]
+mod created;
+
 fn open_modified_menu(f: &mut Fixture, label: &str) -> Point<Pixels> {
     use crate::g2::context_menus::menu::Face;
 
@@ -53,7 +56,7 @@ fn open_modified_menu(f: &mut Fixture, label: &str) -> Point<Pixels> {
         assert!(menu.opened());
         assert_eq!(menu.face, Face::Header);
         let card = menu.card.as_ref().unwrap();
-        assert_eq!(card.entries.len(), 1);
+        assert_eq!(card.entries.len(), 2);
         assert_eq!(
             card.entries[0]
                 .label
@@ -65,7 +68,7 @@ fn open_modified_menu(f: &mut Fixture, label: &str) -> Point<Pixels> {
         assert_eq!(card.entries[0].glyph, Some("clock"));
         point(
             px(card.frame.x + card.frame.w / 2.),
-            px(card.frame.y + card.frame.h / 2.),
+            px(card.row_screen_top(0) + 8.),
         )
     })
 }
